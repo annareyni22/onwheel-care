@@ -1,0 +1,27 @@
+{% include "admin_menu.html" %}
+{% load static %}
+
+
+<div class="container my-5">
+  <div class="row align-items-center g-5">
+    
+    <!-- Text Content -->
+    <div class="col-lg-6 text-center text-lg-start">
+      <h1 class="display-4 fw-bold text-danger">Onwheel Care<br><span class="text-dark">Drive Smooth, Stay Safe!</span></h1>
+      <p class="lead text-muted mt-3">
+        Quality service isn’t just about fixing cars — it's about keeping you moving.<br>
+        <strong>Consistency, care, and commitment</strong> — that's our road to your trust.
+      </p>
+      <a href="#" class="btn btn-danger btn-lg mt-4 shadow-sm px-4 py-2">
+        🚗 Explore Services
+      </a>
+    </div>
+
+    <!-- Image Content -->
+    <div class="col-lg-6 text-center">
+      <img src="{% static 'images/image2.png' %}" alt="Car Service" class="img-fluid rounded-4 shadow-lg animate__animated animate__fadeInRight">
+    </div>
+  </div>
+</div>
+
+{% include "footer.html" %}

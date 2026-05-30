@@ -1,0 +1,12 @@
+{% if schedules %}
+<div class="time-slots">
+    {% for s in schedules %}
+    <label class="time-option">
+        <input type="radio" name="scheduled_time" value="{{ s.id }}" required>
+        <span class="time-bubble">{{ s.start_time|time:"h:i A" }} - {{ s.end_time|time:"h:i A" }}</span>
+    </label>
+    {% endfor %}
+</div>
+{% else %}
+<p>No available slots for this date.</p>
+{% endif %}

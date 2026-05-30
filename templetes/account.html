@@ -1,0 +1,86 @@
+{% extends "blank_layout.html" %}
+
+{% block banner %}
+{% include 'account_banner.html' %}
+{% endblock banner %}
+
+
+{% block content %}
+{% block extra_scripts %}
+
+<script>
+    // Tab switching functionality
+    function showLogin() {
+        document.getElementById('loginForm').classList.add('active');
+        document.getElementById('registerForm').classList.remove('active');
+        document.querySelectorAll('.form-tab')[0].classList.add('active');
+        document.querySelectorAll('.form-tab')[1].classList.remove('active');
+        document.getElementById('indicator').style.transform = 'translateX(0)';
+    }
+    
+    function showRegister() {
+        document.getElementById('loginForm').classList.remove('active');
+        document.getElementById('registerForm').classList.add('active');
+        document.querySelectorAll('.form-tab')[0].classList.remove('active');
+        document.querySelectorAll('.form-tab')[1].classList.add('active');
+        document.getElementById('indicator').style.transform = 'translateX(100%)';
+    }
+
+    // Initialize the tab indicator position
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial width of the indicator to match tab width
+        document.getElementById('indicator').style.width = 
+            (document.querySelector('.form-tab').offsetWidth) + 'px';
+        
+        // Add click event listeners to tabs
+        document.querySelectorAll('.form-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                if (this.textContent.trim() === 'Login') {
+                    showLogin();
+                } else {
+                    showRegister();
+                }
+            });
+        });
+    });
+    
+    // Adjust tab indicator on window resize
+    window.addEventListener('resize', function() {
+        document.getElementById('indicator').style.width = 
+            (document.querySelector('.form-tab').offsetWidth) + 'px';
+    });
+
+    // Email validation function
+    function validateEmail() {
+        var emailInput = document.querySelector("#registerForm input[name='email']");
+        var email = emailInput.value;
+        var emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        
+        if (!emailPattern.test(email)) {
+            showModal("Invalid Email", "Please enter a valid email address!");
+            return false;
+        }
+        return true;
+    }
+    
+    // Show modal function
+    function showModal(title, message) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        var modal = new bootstrap.Modal(document.getElementById('messageModal'));
+        modal.show();
+    }
+</script>
+{% if register %}
+    <script>
+        register()
+    </script>
+    {% else %}
+    <script>
+        login()
+    </script>
+{% endif %} 
+{% endblock %}
+
+{% endblock content %}
+

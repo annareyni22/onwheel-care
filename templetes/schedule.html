@@ -1,0 +1,281 @@
+<form id="scheduleForm" action="{% url 'schedule' %}" method="POST" onsubmit="return validateSchedule()" class="schedule-form">
+    {% csrf_token %}
+    
+    <input type="hidden" name="total_price" value="{{ total_price }}">
+    <input type="hidden" name="username" value="{{ username }}">
+
+    <div class="form-header">
+        <h2>Schedule Your Delivery</h2>
+        <p>Choose a convenient date and time for your order</p>
+    </div>
+
+    <div class="form-group">
+        <label for="scheduled_date" class="form-label">
+            <i class="fas fa-calendar-alt"></i> Select Date
+        </label>
+        <input type="date" id="scheduled_date" name="scheduled_date" class="form-input" required>
+    </div>
+
+    <div class="form-group">
+        <label for="scheduled_time" class="form-label">
+            <i class="fas fa-clock"></i> Select Time Slot
+        </label>
+        <div id="schedule-container">
+            <p>Select a date to see available time slots.</p>
+        </div>
+        
+    </div>
+
+    <div class="form-footer">
+        <button type="submit" class="submit-btn">
+            <i class="fas fa-calendar-check"></i> Confirm Schedule
+        </button>
+    </div>
+</form>
+
+<style>
+    .schedule-form {
+        max-width: 500px;
+        margin: 0 auto;
+        padding: 30px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .form-header {
+        text-align: center;
+        margin-bottom: 25px;
+    }
+
+    .form-header h2 {
+        color: #2c3e50;
+        margin-bottom: 8px;
+        font-size: 24px;
+    }
+
+    .form-header p {
+        color: #7f8c8d;
+        font-size: 14px;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 10px;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 15px;
+    }
+
+    .form-label i {
+        margin-right: 8px;
+        color: #3498db;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 15px;
+        transition: all 0.3s;
+        background-color: #f9f9f9;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        background-color: #fff;
+    }
+
+    .time-slots {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .time-option input {
+        display: none;
+    }
+
+    .time-option input:checked + .time-bubble {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+    }
+
+    .time-bubble {
+        display: block;
+        padding: 12px;
+        text-align: center;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        background-color: #f9f9f9;
+    }
+
+    .time-bubble:hover {
+        border-color: #3498db;
+        background-color: #e8f4fc;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .submit-btn:hover {
+        background: linear-gradient(135deg, #2980b9, #3498db);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(41, 128, 185, 0.4);
+    }
+
+    .submit-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Add Font Awesome for icons */
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // Set minimum date to today
+    let today = new Date();
+    let todayDateString = today.toISOString().split("T")[0];
+    document.getElementById("scheduled_date").setAttribute("min", todayDateString);
+    
+    // Set default date to tomorrow
+    let tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    let tomorrowDateString = tomorrow.toISOString().split("T")[0];
+    document.getElementById("scheduled_date").value = tomorrowDateString;
+    
+    // Select first time slot by default
+    document.querySelector('.time-option input').checked = true;
+
+    function validateSchedule() {
+        let selectedDate = document.getElementById("scheduled_date").value;
+        let selectedTime = document.querySelector('input[name="scheduled_time"]:checked')?.value;
+
+        if (!selectedDate || !selectedTime) {
+            showAlert("Please select both date and time.", "error");
+            return false;
+        }
+
+        let selectedDateTime = new Date(selectedDate + "T" + selectedTime);
+        let now = new Date();
+
+        let todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        let selectedDateOnly = new Date(selectedDate);
+
+        if (selectedDateOnly < todayDate) {
+            showAlert("Please select a future date.", "error");
+            return false;
+        }
+
+        if (selectedDateOnly.getTime() === todayDate.getTime() && selectedDateTime < now) {
+            showAlert("Please select a future time for today.", "error");
+            return false;
+        }
+
+        return true;
+    }
+
+    function showAlert(message, type) {
+        // Remove any existing alerts
+        const existingAlert = document.querySelector('.alert-message');
+        if (existingAlert) existingAlert.remove();
+
+        const alert = document.createElement('div');
+        alert.className = `alert-message alert-${type}`;
+        alert.innerHTML = `
+            <i class="fas ${type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i>
+            ${message}
+        `;
+        
+        document.querySelector('.schedule-form').prepend(alert);
+        
+        setTimeout(() => {
+            alert.style.opacity = '1';
+            alert.style.transform = 'translateY(0)';
+        }, 10);
+        
+        setTimeout(() => {
+            alert.style.opacity = '0';
+            alert.style.transform = 'translateY(-20px)';
+            setTimeout(() => alert.remove(), 300);
+        }, 3000);
+    }
+
+    document.getElementById("scheduleForm").onsubmit = validateSchedule;
+
+    // Show backend error if exists
+    let errorMessage = "{{ error|escapejs }}";
+    if (errorMessage) {
+        showAlert(errorMessage, "error");
+    }
+});
+
+// Add animation to form inputs on focus
+document.querySelectorAll('.form-input, .time-bubble').forEach(el => {
+    el.addEventListener('focus', function() {
+        this.style.transform = 'scale(1.02)';
+    });
+    
+    el.addEventListener('blur', function() {
+        this.style.transform = 'scale(1)';
+    });
+});
+</script>
+
+
+<script>
+    document.getElementById("scheduled_date").addEventListener("change", function() {
+        let selectedDate = this.value;
+        let scheduleContainer = document.getElementById("schedule-container");
+    
+        if (!selectedDate) return;
+    
+        // Get CSRF token from the hidden input field
+        let csrfToken = document.querySelector("input[name='csrfmiddlewaretoken']").value;
+    
+        fetch(`{% url 'get_schedule' %}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-CSRFToken": csrfToken  // Include CSRF token
+            },
+            body: `scheduled_date=${encodeURIComponent(selectedDate)}`
+        })
+        .then(response => response.text())  // Expect raw HTML response
+        .then(html => {
+            scheduleContainer.innerHTML = html;  // Insert received HTML directly
+        })
+        .catch(error => {
+            console.error("Error fetching schedules:", error);
+            scheduleContainer.innerHTML = "<p class='error'>Failed to load schedules.</p>";
+        });
+    });
+    </script>
+    
+    

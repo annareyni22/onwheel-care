@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f7f8fc;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .email-wrapper {
+            max-width: 700px;
+            margin: auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .header {
+            background-color: #ff3e3e;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .section {
+            padding: 20px 30px;
+        }
+
+        .section h4 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            color: #ff3e3e;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f4f4f4;
+            color: #333;
+        }
+
+        .footer {
+            background-color: #f4f4f4;
+            color: #888;
+            text-align: center;
+            padding: 20px;
+            font-size: 13px;
+        }
+
+        .highlight {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #ffdd57;
+            color: #333;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-wrapper">
+        <div class="header">
+            <h1>🎉 Booking Confirmed!</h1>
+            <p>Thank you for booking with Onwheel Care!</p>
+        </div>
+
+        <div class="section">
+            <h4>📋 Booking Summary</h4>
+            {% if carts %}
+            <table>
+                <tr>
+                    <th>Service</th>
+                    <th>Vehicle Model</th>
+                </tr>
+                {% for cart in carts %}
+                <tr>
+                    <td>{{ cart.service }}</td>
+                    <td>{{ cart.vehicle_type }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No services booked.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h4>📍 Address Details</h4>
+            {% if addresses %}
+            <table>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>City</th>
+                    <th>District</th>
+                    <th>Zip</th>
+                </tr>
+                {% for address in addresses %}
+                <tr>
+                    <td>{{ address.name }}</td>
+                    <td>{{ address.phone }}</td>
+                    <td>{{ address.email }}</td>
+                    <td>{{ address.address }}</td>
+                    <td>{{ address.city }}</td>
+                    <td>{{ address.district }}</td>
+                    <td>{{ address.zip_code }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No address available.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h4>🧾 Order Details</h4>
+            {% if order %}
+                <p><strong>Status:</strong> <span class="tag">{{ order.status }}</span></p>
+
+                {% if order.scheduled_time %}
+                <p><strong>Schedule:</strong> {{ order.scheduled_time.name }} on {{ order.date }}
+                ({{ order.scheduled_time.start_time }} - {{ order.scheduled_time.end_time }})</p>
+                {% endif %}
+
+                <p><strong>Total Amount:</strong> <span class="highlight">₹{{ order.total_price }}</span></p>
+                {% widthratio order.total_price 2 1 as half_amount %}
+                <p>
+                    <span class="info-label">Balanced Amount to be Paid:</span> 
+                    <span class="info-value text-success fw-bold">₹{{ half_amount }}</span>
+                </p>
+                <p>
+                    <span class="info-label">Amount Paid:</span> 
+                    <span class="info-value text-success fw-bold">₹{{ half_amount }}</span>
+                </p>
+            {% else %}
+                <p>No order details found.</p>
+            {% endif %}
+        </div>
+
+        <div class="footer">
+            🚗 AutoCare Team | Booking System<br>
+            Need help? Contact us at support@onwheel.com
+        </div>
+    </div>
+</body>
+</html>

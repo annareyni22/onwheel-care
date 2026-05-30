@@ -1,0 +1,216 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Services</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #333;
+            --white: #ffffff;
+            --border-radius: 12px;
+            --box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9f9f9;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 40px auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .page-title {
+            color: var(--primary-color);
+            font-size: 32px;
+            margin: 0;
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .page-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 80px;
+            height: 4px;
+            background: var(--primary-color);
+            border-radius: 2px;
+        }
+
+        .sort-form {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .sort-form select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .product-card {
+            background: var(--white);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product-info {
+            padding: 20px;
+        }
+
+        .product-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 10px;
+        }
+
+        .product-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .rating {
+            color: #f8d64e;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .page-btn {
+            padding: 10px 16px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .page-btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            }
+
+            .page-title {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">All Services</h1>
+        </div>
+        <form method="get" class="sort-form">
+            <label for="type">Filter by Service Type:</label>
+            <select name="type" id="type" onchange="this.form.submit()">
+                <option value="">-- All --</option>
+                {% for type in all_types %}
+                    <option value="{{ type.service_name }}" {% if selected_type == type.service_name %}selected{% endif %}>
+                        {{ type.service_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+        
+
+        <!-- Product Cards -->
+        <div class="products-grid">
+            {% for service in services %}
+                <a href="{% url 'detail_services' service.id %}" class="product-card">
+                    <img src="{{ service.image.url }}" alt="{{ service.title }}" class="product-image">
+                    <div class="product-info">
+                        <h3 class="product-title">{{ service.title }}</h3>
+                        <h4 class="product-title">{{ service.service_type }}</h4>
+                        <div class="rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star-half-alt"></i>
+                        </div>
+                        <p class="product-price">MRP ₹{{ service.price }}</p>
+                    </div>
+                </a>
+            {% empty %}
+                <p>No services available.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+            {% if services.has_previous %}
+                <a href="?page=1{% if selected_type %}&type={{ selected_type }}{% endif %}" class="page-btn">&laquo; First</a>
+                <a href="?page={{ services.previous_page_number }}{% if selected_type %}&type={{ selected_type }}{% endif %}" class="page-btn">&lt; Prev</a>
+            {% endif %}
+        
+            {% if services.has_next %}
+                <a href="?page={{ services.next_page_number }}{% if selected_type %}&type={{ selected_type }}{% endif %}" class="page-btn">Next &gt;</a>
+                <a href="?page={{ services.paginator.num_pages }}{% if selected_type %}&type={{ selected_type }}{% endif %}" class="page-btn">Last &raquo;</a>
+            {% endif %}
+        </div>
+        
+    </div>
+</body>
+</html>

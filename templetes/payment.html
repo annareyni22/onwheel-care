@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Page</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+
+    <style>
+        .payment-container {
+            width: 100%;
+            max-width: 1100px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .payment-wrapper {
+            display: flex;
+        }
+
+        .payment-details {
+            flex: 2;
+            padding: 30px;
+            background: #f9fafb;
+        }
+
+        .payment-sidebar {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .payment-method-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .payment-method-vertical .btn-check {
+            position: absolute;
+            clip: rect(0, 0, 0, 0);
+            pointer-events: none;
+        }
+
+        .payment-method-vertical label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .payment-method-vertical label i {
+            margin-right: 10px;
+            font-size: 20px;
+        }
+
+        .payment-method-vertical .btn-check:checked+label {
+            background: white;
+            color: #764ba2;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .order-summary {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .error {
+            color: #dc3545;
+            font-size: 13px;
+            display: none;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 992px) {
+            .payment-wrapper {
+                flex-direction: column;
+            }
+
+            .payment-sidebar {
+                order: -1;
+            }
+
+            .payment-method-vertical {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+
+            .payment-method-vertical label {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .payment-method-vertical {
+                flex-direction: column;
+            }
+
+            .payment-details,
+            .payment-sidebar {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid payment-container">
+        <div class="payment-wrapper">
+            <!-- Payment Details Section -->
+            <div class="payment-details">
+                <h3 class="mb-4">Payment Information</h3>
+
+                <div class="order-summary">
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Transaction ID:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            <span id="totalAmount"> {{ transaction_id }}</span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Total Amount:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            <span id="totalAmount"> ₹{{ amount|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="paymentForm" method="post" action="{% url 'payment' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="scheduled_time_str" value="{{scheduled_time_str}}">
+                    <input type="hidden" name="scheduled_date_str" value="{{request.POST.scheduled_date}}">
+                    <input type="hidden" name="total_price" value="{{total_price}}">
+                    <!-- Personal Details -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="firstName" class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="firstName" id="firstName" placeholder="John"
+                                value="{{ request.user.first_name }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="lastName" class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="lastName" id="lastName" placeholder="Doe"
+                                value="{{ request.user.last_name }}" required>
+                        </div>
+                    </div>
+
+                    <!-- Contact Details -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                <input type="email" class="form-control" id="email" name="email"
+                                    placeholder="john@example.com" value="{{ request.user.email }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text">+91</span>
+                                <input type="tel" class="form-control" id="phone" name="phone" minlength="10"
+                                    maxlength="10" placeholder="9876543210" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Specific Sections -->
+                    <div id="upiSection">
+                        <label for="upiId" class="form-label">UPI ID</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-qrcode"></i></span>
+                            <input type="text" class="form-control" id="upiId" placeholder="example@upi">
+                        </div>
+                        <div class="error" id="upiError">Invalid UPI ID format</div>
+                    </div>
+
+                    <!-- Card Payment Section -->
+                    <div id="cardSection" class="d-none">
+                        <label for="cardNumber" class="form-label">Card Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
+                            <input type="text" class="form-control" id="cardNumber" placeholder="1234 5678 9012 3456"
+                                maxlength="19">
+                        </div>
+                        <div class="error" id="cardError">Invalid card number</div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label for="expiryDate" class="form-label">Expiry Date (MM/YY)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="text" class="form-control" id="expiryDate" placeholder="MM/YY"
+                                        maxlength="5">
+                                </div>
+                                <div class="error" id="expiryError">Invalid expiry date</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="cvv" class="form-label">CVV</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="cvv" placeholder="123"
+                                        maxlength="4">
+                                </div>
+                                <div class="error" id="cvvError">Invalid CVV</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Net Banking Section -->
+                    <div id="netBankingSection" class="d-none">
+                        <label for="bankSelect" class="form-label">Select Bank</label>
+                        <select class="form-select" id="bankSelect">
+                            <option selected>Choose your bank</option>
+                            <option value="sbi">State Bank of India</option>
+                            <option value="hdfc">HDFC Bank</option>
+                            <option value="icici">ICICI Bank</option>
+                            <option value="axis">Axis Bank</option>
+                            <option value="pnb">Punjab National Bank</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-3" onclick="validatePayment()">
+                        <i class="fas fa-check-circle me-2"></i>Pay ₹{{ amount|floatformat:2 }}
+                    </button>
+
+            </div>
+
+            <!-- Payment Method Sidebar -->
+            <div class="payment-sidebar">
+                <h4 class="mb-4 text-center">Payment Methods</h4>
+                <div class="payment-method-vertical">
+                    <input type="radio" class="btn-check" name="paymentMethod" id="upiRadio" value="upi"
+                        autocomplete="off" checked>
+                    <label class="btn" for="upiRadio">
+                        <i class="fas fa-mobile-alt"></i> UPI
+                    </label>
+
+                    <input type="radio" class="btn-check" name="paymentMethod" id="cardRadio" value="card"
+                        autocomplete="off">
+                    <label class="btn" for="cardRadio">
+                        <i class="fas fa-credit-card"></i> Credit/Debit Card
+                    </label>
+
+                    <input type="radio" class="btn-check" name="paymentMethod" id="netBankingRadio" value="netbanking"
+                        autocomplete="off">
+                    <label class="btn" for="netBankingRadio">
+                        <i class="fas fa-university"></i> Net Banking
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    </from>
+
+    <script>$(document).ready(function () {
+            // Payment method toggle
+            $('input[name="paymentMethod"]').on('change', function () {
+                let method = $(this).val();
+
+                // Hide all sections
+                $('#upiSection, #cardSection, #netBankingSection').addClass('d-none');
+
+                // Show selected section
+                if (method === 'upi') {
+                    $('#upiSection').removeClass('d-none');
+                } else if (method === 'card') {
+                    $('#cardSection').removeClass('d-none');
+                } else if (method === 'netbanking') {
+                    $('#netBankingSection').removeClass('d-none');
+                }
+            });
+
+            // Payment validation
+            function validatePayment() {
+                let method = $('input[name="paymentMethod"]:checked').val();
+                let isValid = true;
+
+                $('.error').hide(); // Hide previous error messages
+
+                if (method === 'upi') {
+                    let upiId = $('#upiId').val();
+                    let upiRegex = /^[\w.-]+@[\w.-]+$/;
+                    if (!upiRegex.test(upiId)) {
+                        $('#upiError').show();
+                        isValid = false;
+                    }
+                } else if (method === 'card') {
+                    let cardNumber = $('#cardNumber').val().replace(/\s+/g, '');
+                    let expiryDate = $('#expiryDate').val();
+                    let cvv = $('#cvv').val();
+
+                    let cardRegex = /^\d{16}$/;
+                    let expiryRegex = /^(0[1-9]|1[0-2])\/\d{2}$/;
+                    let cvvRegex = /^\d{3,4}$/;
+
+                    if (!cardRegex.test(cardNumber)) {
+                        $('#cardError').show();
+                        isValid = false;
+                    }
+                    if (!expiryRegex.test(expiryDate)) {
+                        $('#expiryError').show();
+                        isValid = false;
+                    }
+                    if (!cvvRegex.test(cvv)) {
+                        $('#cvvError').show();
+                        isValid = false;
+                    }
+                }
+
+                if (isValid) {
+                    $('#paymentForm').submit();
+                }
+            }
+
+            // Attach validation function to the button click
+            $('.btn-primary').on('click', function (e) {
+                e.preventDefault();
+                validatePayment();
+            });
+
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,128 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>All Services</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            padding-top: 100px; /* Space for sticky header */
+        }
+
+
+        .table thead {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .table td,
+        .table th {
+            vertical-align: middle;
+        }
+
+        .btn-add {
+            margin-bottom: 20px;
+            float: right;
+        }
+
+        img {
+            width: 80px;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .actions .btn {
+            margin: 2px;
+            font-size: 13px;
+        }
+
+        .page-title {
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #343a40;
+        }
+
+        .table-responsive {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .btn-add {
+                float: none;
+                width: 100%;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sticky Admin Menu Header -->
+    {% include "admin_menu.html" %}
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="page-title">All Services</h2>
+            <a href="{% url 'add_service' %}" class="btn btn-success btn-add">
+                + Add New Service
+            </a>
+        </div>
+
+        {% if services %}
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Description</th>
+                        <th>Image</th>
+                        <th>Priority</th>
+                        <th>Created At</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                    <tr>
+                        <td>{{ service.title }}</td>
+                        <td>{{ service.service_type }}</td>
+                        <td>Rs. {{ service.price }}</td>
+                        <td>{{ service.description }}</td>
+                        <td>
+                            {% if service.image %}
+                            <img src="{{ service.image.url }}" alt="Service Image">
+                            {% else %}
+                            <span class="text-muted">No Image</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ service.priority }}</td>
+                        <td>{{ service.created_at|date:"F j, Y" }}</td>
+                        <td class="text-center actions">
+                            <a href="{% url 'edit_service' service.id %}" class="btn btn-sm btn-success">Edit</a>
+                            <a href="{% url 'delete_service' service.id %}" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Are you sure you want to delete this service?')">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center mt-4">
+            <i class="fas fa-info-circle me-2"></i>No services available.
+        </div>
+        {% endif %}
+    </div>
+
+    {% include "footer.html" %}
+</body>
+
+</html>

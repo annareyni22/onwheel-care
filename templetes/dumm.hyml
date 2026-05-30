@@ -1,0 +1,340 @@
+from django.shortcuts import render,redirect
+
+from django.contrib import messages
+from services.models import Services
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib import messages
+from .models import Services, orderd_product
+from django.urls import reverse
+from django.contrib.auth.models import User
+from django.db import models
+from .models import DeliveryAddress
+from .models import Vehicles,Cart
+from decimal import Decimal
+from .models import Cart, Order, User
+from django.utils.timezone import now
+from datetime import datetime
+from django.utils.timezone import localtime, now
+from datetime import datetime
+from django.shortcuts import render
+from .models import Schedule, Order
+
+from django.shortcuts import render, get_object_or_404
+from django.contrib.auth.decorators import login_required
+
+from .models import Vehicles
+from .models import Order,Schedule
+from datetime import time  
+from datetime import datetime
+
+
+
+
+
+
+
+
+def cart_view(request):
+    current_username = request.user.username
+    cart_items = Cart.objects.filter(username=current_username)
+
+    total_adjusted_price = Decimal('0.0')
+
+    for item in cart_items:
+        service_price = Decimal(item.service_id.price)
+        model_price = Decimal(item.model_name.model_price)
+        adjusted_price = service_price * model_price
+        item.adjusted_price = adjusted_price  # Assign adjusted price to the item
+        total_adjusted_price += adjusted_price
+
+    context = {
+        'cart_items': cart_items,
+        'total_adjusted_price': total_adjusted_price,
+    }
+    return render(request, 'cart.html', context)
+
+
+    
+def add_to_cart(request, service_id):
+    if request.method == 'POST':
+        user = request.user if request.user.is_authenticated else None
+        car_type = request.POST.get('car_type')
+        username = request.user
+        service_id = request.POST.get('service_id')
+        
+        try:
+            service = Services.objects.get(id=service_id)
+            vehicle = Vehicles.objects.get(model_name=car_type)
+        except (Services.DoesNotExist, Vehicles.DoesNotExist):
+            messages.error(request, "Invalid service or vehicle.")
+            return redirect('some_view_name')  # Replace with the appropriate view name
+
+        # Create or update the cart entry
+        cart_item, created = Cart.objects.get_or_create(
+            username=username,
+            service_id=service,
+            model_name=vehicle,
+        )
+
+        if created:
+            messages.success(request, "")
+        else:
+            messages.info(request, "")
+
+        return redirect('cart')  # Replace with the name of your cart view
+    else:
+        messages.error(request, "Invalid request method.")
+        return redirect('cart')  # Replace with the appropriate view name
+
+
+
+def remove_item_from_cart(request, pk):
+    order = get_object_or_404(Cart, pk=pk)
+    order.delete()
+    return redirect('cart')
+
+def add_delivery_address(request):
+    username=request.user
+    
+    if not username:
+        messages.error(request, "Invalid user. Please try again.")
+        return redirect("delivery_address")
+
+    # Check if the user already has a delivery address
+    address_instance = DeliveryAddress.objects.filter(user=username).first()
+    cart_items = Cart.objects.filter(username=username)
+    total_price = Decimal('0.0')
+
+    for item in cart_items:
+        service_price = Decimal(item.service_id.price)
+        model_price = Decimal(item.model_name.model_price)
+        adjusted_price = service_price * model_price
+        item.adjusted_price = adjusted_price  # Assign adjusted price to the item
+        total_price += adjusted_price
+    if request.method == "POST":
+        username = request.user # Get username from form
+        scheduled_date_str = request.POST.get("scheduled_date")  
+        scheduled_time_str = request.POST.get("scheduled_time")  
+       
+        
+        form_data = {
+            'username': username,
+            'name': request.POST.get("name", "").strip(),
+            'phone': request.POST.get("phone", "").strip(),
+            'address': request.POST.get("address", "").strip(),
+            'city': request.POST.get("city", "").strip(),
+            'district': request.POST.get("district", "").strip(),
+            'zip_code': request.POST.get("zip", "").strip(),
+        }
+
+        # Validate required fields
+        if not all(form_data.values()):
+            messages.error(request, "All fields are required.")
+            return render(request, "delivery_address.html", {"form_data": form_data, "username": username, "address_instance": address_instance})
+
+        if address_instance:
+            address_instance.name = form_data['name']
+            address_instance.phone = form_data['phone']
+            address_instance.address = form_data['address']
+            address_instance.city = form_data['city']
+            address_instance.district = form_data['district']
+            address_instance.zip_code = form_data['zip_code']
+            address_instance.save()
+            messages.success(request, "Delivery address updated successfully!")
+        else:
+            # Create a new address
+            DeliveryAddress.objects.create(
+                user=username,
+                name=form_data['name'],
+                phone=form_data['phone'],
+                address=form_data['address'],
+                city=form_data['city'],
+                district=form_data['district'],
+                zip_code=form_data['zip_code']
+            )
+            messages.success(request, "Delivery address added successfully!")
+        request.session['amount'] = str(total_price)
+        return render(request,'payment.html',{'amount':total_price,'scheduled_time_str':scheduled_date_str,'scheduled_time_str':scheduled_time_str})
+    else:
+        context = {
+            "address_instance": address_instance,
+            "username": username,"total_price":total_price,
+        }
+        return render(request, "delivery_address.html", context)
+
+
+
+
+
+
+
+def get_schedule(request):
+    selected_date = request.POST.get("scheduled_date", None)
+    schedules = Schedule.objects.all()  # Start with all schedules
+
+    if selected_date:
+        try:
+            selected_date = datetime.strptime(selected_date, "%Y-%m-%d").date()  # Convert to date object
+        except ValueError:
+            selected_date = None
+
+    if selected_date:
+        # Get booked schedules for the selected date
+        booked_schedules = Order.objects.filter(date__date=selected_date).values_list("scheduled_time_id", flat=True)
+        schedules = schedules.exclude(id__in=booked_schedules)  # Exclude already booked slots
+
+        # If selected date is today, filter out past time slots
+        current_datetime = localtime(now())  # Get current time in local timezone (Kerala time)
+        if selected_date == current_datetime.date():
+            current_time = current_datetime.time()
+            schedules = schedules.filter(start_time__gt=current_time)  # Show only future slots
+
+    return render(request, "scehd.html", {"schedules": schedules})
+
+
+def order_history(request):
+    try:
+        user = User.objects.get(username=request.user)
+        orders = Order.objects.filter(user=user)
+
+        # Create a dictionary of order -> ordered products
+        order_details = {}
+        for order in orders:
+            ordered_products = orderd_product.objects.filter(order_id=order)
+            order_details[order] = ordered_products
+
+    except User.DoesNotExist:
+        orders = []
+        order_details = {}
+
+    return render(request, 'order_history.html', {
+        'orders': orders,
+        'order_details': order_details,
+    })
+
+def bookingdetails(request):
+    latest_order = Order.objects.filter(user=request.user).order_by('-id').first()
+
+# Fetch ordered products for the latest order
+    carts = orderd_product.objects.filter(order_id=latest_order) if latest_order else []
+
+    try:
+        user = User.objects.get(username=request.user)
+        orders = Order.objects.filter(user=user, status="Completed")
+        addresses = DeliveryAddress.objects.filter(user=user)
+        schedules = Schedule.objects.filter(order__user=user)
+        
+
+    except User.DoesNotExist:
+        orders = []
+        addresses = []
+        schedules = []  # If no user found, return an empty list for schedules
+
+    return render(request, 'bookingdetails.html', {
+        'carts': carts,
+        'orders': orders,  
+        'addresses': addresses,
+        'schedules': schedules  # Pass schedule details to the template
+    })
+
+from decimal import Decimal
+from django.shortcuts import redirect
+from django.contrib import messages
+from .models import Cart, Order, orderd_product, Schedule
+
+def payment(request):
+    if request.method == "POST":
+        scheduled_date_str = request.POST.get("scheduled_date_str")  
+        scheduled_time_str = request.POST.get("scheduled_time_str")  
+
+        if not scheduled_date_str or not scheduled_time_str:
+            messages.error(request, "Invalid schedule date or time.")
+            return redirect('bookingdetails')
+
+        try:
+            scheduled_time = Schedule.objects.get(id=scheduled_time_str)
+        except Schedule.DoesNotExist:
+            messages.error(request, "Invalid scheduled time selected.")
+            return redirect('bookingdetails')
+
+        cart_items = Cart.objects.filter(username=request.user)
+        if not cart_items.exists():
+            messages.error(request, "Your cart is empty.")
+            return redirect('bookingdetails')
+
+        total_price = sum(
+            Decimal(item.service_id.price) * Decimal(item.model_name.model_price) 
+            for item in cart_items
+        )
+
+        order = Order.objects.create(
+            user=request.user,
+            total_price=total_price,
+            status="Completed",
+            date=scheduled_date_str,
+            scheduled_time=scheduled_time,
+        )
+
+        orderd_product.objects.bulk_create([
+            orderd_product(
+                order_id=order,
+                vehicle_type=item.model_name.model_name,
+                service=item.service_id.title,
+                item=item.service_id,
+                price=Decimal(item.service_id.price) * Decimal(item.model_name.model_price)
+            )
+            for item in cart_items
+        ])
+
+        cart_items.delete()  # Clear cart after successful order creation
+        messages.success(request, "Your order has been placed successfully.")
+        
+        return redirect('bookingdetails')
+
+    return redirect('home')  # Redirect to home if accessed via GET
+
+
+            <!-- Pending Orders -->
+            <!-- <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title h5 mb-0">Pending Orders</h3>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                    <div class="row">
+                        {% for order in orders %}
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card h-100 order-card">
+                                <div class="card-header bg-light">
+                                    <h4 class="h6 mb-0">Order #{{ order.id }}</h4>
+                                </div>
+                                <div class="card-body">
+                                    <p><i class="fas fa-tag me-2"></i><strong>Status:</strong> 
+                                        <span class="badge {% if order.status == 'Completed' %}bg-success{% elif order.status == 'Pending' %}bg-warning text-dark{% else %}bg-info{% endif %}">
+                                            {{ order.get_status_display }}
+                                        </span>
+                                    </p>
+                                    <p><i class="fas fa-dollar-sign me-2"></i><strong>Total:</strong> ${{ order.total_price }}</p>
+                                    <p><i class="far fa-calendar-alt me-2"></i><strong>Date:</strong> {{ order.date|date }}</p>
+                                    <p><i class="far fa-clock me-2"></i><strong>Schedule:</strong> {{ order.scheduled_time.name }} ({{ order.scheduled_time.start_time|time:"g:i A" }} - {{ order.scheduled_time.end_time|time:"g:i A" }})</p>
+
+                                    {% for schedule in schedules %}
+                                    {% if schedule.order_id == order.id %}
+                                    <div class="schedule-info">
+                                        <h5 class="h6"><i class="fas fa-clock me-2"></i>Scheduled Delivery</h5>
+                                        <p class="mb-1"><strong>Date:</strong> {{ schedule.scheduled_date|date:"F j, Y" }}</p>
+                                        <p class="mb-0"><strong>Time:</strong> {{ schedule.get_scheduled_time_display }}</p>
+                                    </div>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>No pending orders found.
+                    </div>
+                    {% endif %} -->
+                    <!-- Floating Feedback Button -->

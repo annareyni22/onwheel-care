@@ -1,0 +1,179 @@
+{% include "menu.html" %}
+
+<div class="container py-5">
+    <h2 class="mb-4 text-center text-primary">Your Orders</h2>
+
+    {% if upcoming_orders or past_orders %}
+
+        {% if upcoming_orders %}
+        <h4 class="text-success mb-3">Upcoming Orders</h4>
+        <div class="row g-4 mb-5">
+            {% for order in upcoming_orders %}
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <span><strong>Date: {{ order.date|date:"F j, Y" }}</strong></span>
+                        {% if order.status == 'Processing' %}
+                        <form method="post" action="{% url 'cancel_order' order.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fas fa-times-circle me-1"></i>Cancel
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <p><i class="fas fa-tag me-2 text-secondary"></i>
+                                    <strong>Status:</strong>
+                                    <span class="badge 
+                                        {% if order.status == 'Completed' %}bg-success
+                                        {% elif order.status == 'Pending' %}bg-warning text-dark
+                                        {% else %}bg-info
+                                        {% endif %}">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <p><i class="fas fa-dollar-sign me-2 text-success"></i>
+                                    <strong>Total Price:</strong> ${{ order.total_price }}
+                                </p>
+                                {% widthratio order.total_price 2 1 as half_amount %}
+                            <p>
+                                <span class="info-label">Balanced Amount to be Paid:</span> 
+                                <span class="info-value text-success fw-bold">₹{{ half_amount }}</span>
+                            </p>
+                                
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <p><i class="far fa-clock me-2 text-primary"></i>
+                                    <strong>Schedule:</strong> 
+                                    {{ order.scheduled_time.name }} 
+                                    ({{ order.scheduled_time.start_time|time:"g:i A" }} - {{ order.scheduled_time.end_time|time:"g:i A" }})
+                                </p>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h5 class="text-primary mb-3">Ordered Services</h5>
+                        {% if order.order_products.all %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">Service</th>
+                                        <th scope="col">Vehicle Type</th>
+                                        <th scope="col">Price</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in order.order_products.all %}
+                                    <tr>
+                                        <td>{{ product.service }}</td>
+                                        <td>{{ product.vehicle_type }}</td>
+                                        <td>${{ product.price }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No products found for this order.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if past_orders %}
+        <h4 class="text-secondary mb-3">Past Orders</h4>
+        <div class="row g-4">
+            {% for order in past_orders %}
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <span><strong>Date: {{ order.date|date:"F j, Y" }}</strong></span>
+                        {% if order.status == 'Processing' %}
+                        <form method="post" action="{% url 'cancel_order' order.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fas fa-times-circle me-1"></i>Cancel
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <p><i class="fas fa-tag me-2 text-secondary"></i>
+                                    <strong>Status:</strong>
+                                    <span class="badge 
+                                        {% if order.status == 'Completed' %}bg-success
+                                        {% elif order.status == 'Pending' %}bg-warning text-dark
+                                        {% else %}bg-info
+                                        {% endif %}">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <p><i class="fas fa-dollar-sign me-2 text-success"></i>
+                                    <strong>Total Price:</strong> ${{ order.total_price }}
+                                </p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <p><i class="far fa-clock me-2 text-primary"></i>
+                                    <strong>Schedule:</strong> 
+                                    {{ order.scheduled_time.name }} 
+                                    ({{ order.scheduled_time.start_time|time:"g:i A" }} - {{ order.scheduled_time.end_time|time:"g:i A" }})
+                                </p>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h5 class="text-primary mb-3">Ordered Services</h5>
+                        {% if order.order_products.all %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">Service</th>
+                                        <th scope="col">Vehicle Type</th>
+                                        <th scope="col">Price</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in order.order_products.all %}
+                                    <tr>
+                                        <td>{{ product.service }}</td>
+                                        <td>{{ product.vehicle_type }}</td>
+                                        <td>${{ product.price }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No products found for this order.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    {% else %}
+    <div class="alert alert-info text-center">
+        <i class="fas fa-info-circle me-2"></i>No orders found.
+    </div>
+    {% endif %}
+</div>
+
+{% include "footer.html" %}

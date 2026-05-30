@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Most Frequently Booked Items</title>
+    {% load static %}
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        html, body {
+            height: 100%;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        main {
+            flex: 1;
+            padding-top: 30vh; /* Push content 30% down from top */
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- Sticky Header -->
+    {% include 'admin_menu.html' %}
+
+    <!-- Main Content -->
+    <main>
+        <div class="container py-4">
+            <h2 class="mb-4 text-primary">Most Frequently Booked Items</h2>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h4 class="text-success">Top Services</h4>
+                    <ul class="list-group">
+                        {% for item in most_common_services %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ item.service }}
+                                <span class="badge bg-primary rounded-pill">{{ item.total }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="col-md-6">
+                    <h4 class="text-info">Top Vehicle Types</h4>
+                    <ul class="list-group">
+                        {% for item in most_common_vehicles %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ item.vehicle_type }}
+                                <span class="badge bg-secondary rounded-pill">{{ item.total }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Sticky Footer -->
+    {% include 'footer.html' %}
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

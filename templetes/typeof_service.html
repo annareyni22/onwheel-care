@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Types of Services</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            margin: 0;
+        }
+
+        .main-content {
+            margin-top: 30vh; /* Pushes content 30% down */
+        }
+
+        .card {
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        .btn-edit {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-add {
+            background-color: #007BFF;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Header -->
+    {% include "admin_menu.html" %}
+
+    <!-- Main Content -->
+    <div class="container main-content">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0">All Services</h2>
+            <a href="{% url 'add_typeservice' %}"" class="btn btn-success btn-add"> Add New Service</a>
+        </div>
+
+        <div class="card">
+            <table class="table table-bordered table-striped">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Id</th>
+                        <th>Service Name</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ service.service_name }}</td>
+                            <td>
+                                <a href="{% url 'edit_typeservice' service.id %}" class="btn btn-sm btn-success">Edit</a>
+                                <a href="{% url 'delete_typeservice' service.id %}"class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this service?')">Delete</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">No services available</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Admin Footer -->
+    {% include "admin_footer.html" %}
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
